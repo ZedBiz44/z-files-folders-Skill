@@ -2,6 +2,13 @@
 
 ZedBiz's operating skill for placing, naming, organizing, and verifying business files against the live Notion folder map and Files & Folders Guide.
 
+## Maintained Notion SOP
+
+- [z-files-folders — Files and Folders SOP](https://app.notion.com/p/3d6a3e33d581811193fcff5acbae5253)
+
+Notion maintains the operating SOP; this repository maintains the skill files and supporting resources. Read the complete current skill folder, including the references required by the task. GitHub publication does not prove installation or a live runtime test.
+
+
 ## Use And Install
 
 Read the authoritative [SKILL.md](SKILL.md). When to use: ZedBiz file placement, naming, organization, and migration. Do not use for server maintenance or unrelated content work.
