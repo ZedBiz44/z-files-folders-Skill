@@ -7,23 +7,26 @@ from pathlib import Path
 
 
 def documented_dependency_group(group):
-    """An extra identical active file is allowed only when it carries a documented
-    dependency on another member of the same checksum group (for example an editing
-    script that requires the file at a set path). The reason and the target ID must
-    both be present. Unlabelled or unexplained duplicates still fail."""
-    if not any(x.get('dependency') is not None for x in group):
+    """One original per checksum group. Every extra identical active file must point
+    directly at that original with its own documented reason (for example an editing
+    script that requires the file at a set path). Copies may not justify each other,
+    a group without an original fails, and unlabelled duplicates still fail."""
+    deps = [x.get('dependency') for x in group]
+    if all(d is None for d in deps):
         return False
-    ids = {x['id'] for x in group}
-    for entry in group:
-        dep = entry.get('dependency')
+    anchors = [x for x, d in zip(group, deps) if d is None]
+    if len(anchors) != 1:
+        return False
+    anchor = anchors[0]['id']
+    for entry, dep in zip(group, deps):
         if dep is None:
             continue
         if not isinstance(dep, dict):
             return False
         reason, target = dep.get('reason'), dep.get('for_id')
-        if not isinstance(reason, str) or not reason.strip() or target not in ids or target == entry['id']:
+        if not isinstance(reason, str) or not reason.strip() or target != anchor:
             return False
-    return any(x.get('dependency') is None for x in group)
+    return True
 
 
 def check(data, root_path, max_path=250):

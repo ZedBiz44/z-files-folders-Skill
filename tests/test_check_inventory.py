@@ -44,6 +44,26 @@ class InventoryTests(unittest.TestCase):
         b = item('b', 'other/file.png'); b['dependency'] = {'reason': 'y', 'for_id': 'a'}
         self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([a, b])['issues']])
 
+    def test_third_undocumented_copy_fails(self):
+        b = item('b', 'Assignment/Assembly/data/file.png'); b['dependency'] = {'reason': 'script path', 'for_id': 'a'}
+        c = item('c', 'Other/file.png')
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([item(), b, c])['issues']])
+
+    def test_copies_cannot_justify_each_other(self):
+        b = item('b', 'Assignment/Assembly/data/file.png'); b['dependency'] = {'reason': 'script path', 'for_id': 'a'}
+        c = item('c', 'Other/file.png'); c['dependency'] = {'reason': 'other path', 'for_id': 'b'}
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([item(), b, c])['issues']])
+
+    def test_two_documented_copies_of_one_original_pass(self):
+        b = item('b', 'Assignment/Assembly/data/file.png'); b['dependency'] = {'reason': 'script path', 'for_id': 'a'}
+        c = item('c', 'Other/file.png'); c['dependency'] = {'reason': 'second script path', 'for_id': 'a'}
+        self.assertTrue(self.run_check([item(), b, c])['passed'])
+
+    def test_copy_pointing_at_another_copy_fails(self):
+        b = item('b', 'Assignment/Assembly/data/file.png'); b['dependency'] = {'reason': 'script path', 'for_id': 'c'}
+        c = item('c', 'Other/file.png'); c['dependency'] = {'reason': 'other path', 'for_id': 'a'}
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([item(), b, c])['issues']])
+
     def test_archive_path_is_included(self):
         self.assertFalse(self.run_check([item(path='Archive/'+'x'*240, active=False)])['passed'])
 
