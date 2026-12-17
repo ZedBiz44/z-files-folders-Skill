@@ -22,6 +22,28 @@ class InventoryTests(unittest.TestCase):
         result = self.run_check([item(), item('b', 'venture-file-02.png')])
         self.assertEqual(result['issues'][0]['type'], 'active_exact_duplicates')
 
+    def test_documented_dependency_copy_is_allowed(self):
+        copy_row = item('b', 'Assignment/Assembly/script-data/file.png')
+        copy_row['dependency'] = {'reason': 'editing script loads this path', 'for_id': 'a'}
+        result = self.run_check([item(), copy_row])
+        self.assertTrue(result['passed'], result['issues'])
+        self.assertEqual(len(result['allowed_dependency_copies']), 1)
+
+    def test_unexplained_dependency_copy_fails(self):
+        copy_row = item('b', 'Assignment/Assembly/script-data/file.png')
+        copy_row['dependency'] = {'reason': '  ', 'for_id': 'a'}
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([item(), copy_row])['issues']])
+
+    def test_dependency_pointing_outside_group_fails(self):
+        copy_row = item('b', 'Assignment/Assembly/script-data/file.png')
+        copy_row['dependency'] = {'reason': 'editing script loads this path', 'for_id': 'other'}
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([item(), copy_row])['issues']])
+
+    def test_all_dependents_without_anchor_fails(self):
+        a = item(); a['dependency'] = {'reason': 'x', 'for_id': 'b'}
+        b = item('b', 'other/file.png'); b['dependency'] = {'reason': 'y', 'for_id': 'a'}
+        self.assertIn('active_exact_duplicates', [x['type'] for x in self.run_check([a, b])['issues']])
+
     def test_archive_path_is_included(self):
         self.assertFalse(self.run_check([item(path='Archive/'+'x'*240, active=False)])['passed'])
 

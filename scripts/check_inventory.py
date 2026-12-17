@@ -6,6 +6,26 @@ from collections import defaultdict
 from pathlib import Path
 
 
+def documented_dependency_group(group):
+    """An extra identical active file is allowed only when it carries a documented
+    dependency on another member of the same checksum group (for example an editing
+    script that requires the file at a set path). The reason and the target ID must
+    both be present. Unlabelled or unexplained duplicates still fail."""
+    if not any(x.get('dependency') is not None for x in group):
+        return False
+    ids = {x['id'] for x in group}
+    for entry in group:
+        dep = entry.get('dependency')
+        if dep is None:
+            continue
+        if not isinstance(dep, dict):
+            return False
+        reason, target = dep.get('reason'), dep.get('for_id')
+        if not isinstance(reason, str) or not reason.strip() or target not in ids or target == entry['id']:
+            return False
+    return any(x.get('dependency') is None for x in group)
+
+
 def check(data, root_path, max_path=250):
     if not isinstance(data, dict) or data.get('complete') is not True:
         raise ValueError('A complete, untruncated inventory is required')
@@ -47,12 +67,15 @@ def check(data, root_path, max_path=250):
         if not isinstance(md5, str) or not re.fullmatch(r'[0-9a-fA-F]{32}', md5):
             issues.append({'type': 'missing_binary_checksum', 'id': fid, 'path': path})
             continue
-        groups[md5.lower()].append({'id': fid, 'path': path})
+        groups[md5.lower()].append({'id': fid, 'path': path, 'dependency': item.get('dependency')})
+    allowed = []
     for group in groups.values():
-        if len(group) > 1:
+        if len(group) > 1 and not documented_dependency_group(group):
             issues.append({'type': 'active_exact_duplicates', 'items': group})
+        elif len(group) > 1:
+            allowed.append([{'id': x['id'], 'path': x['path']} for x in group])
     return {'passed': not issues, 'items_checked': len(items), 'active_files': active_files,
-            'maximum_path_length': longest, 'path_limit': max_path, 'issues': issues,
+            'maximum_path_length': longest, 'path_limit': max_path, 'allowed_dependency_copies': allowed, 'issues': issues,
             'scope': 'Metadata check only; content classification, access, source retention and findability require independent review.'}
 
 
