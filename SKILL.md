@@ -43,7 +43,20 @@ Use "project" only for an actual Asana project. Use venture, client, prospect, w
 - Keep business files in the approved Shared Drive as their final home. Use local folders only for approved temporary work. Keep technical code, configurations, scripts, skills, and issue records in GitHub; business-readable knowledge and operating guidance in Notion; assignments and progress in Asana.
 - Read the guide's distinctions among Branding, Source-Files, Working-Files, Graphics, SM-Graphics, Website-Graphics, Videos, and Research for the relevant owner or topic. Originals are source files; finished work is not. Keep editable Canva/platform links with the related assignment and put approved exports in Drive.
 - Use a shortcut for a second discovery location instead of another maintained primary copy. Verify the original remains accessible to the intended reader; a shortcut grants no access.
+- Keep one original file. Use shortcuts wherever else it is needed.
+- A separate copy is allowed only when a technical need is shown, such as an editing script that depends on a set path. Record why the copy is needed and keep only the needed parts.
+- Continue editing the existing working file and save only what changed. Do not duplicate whole production packages for small revisions. Retain an earlier version only for a real reason.
+- Needs-Review means we do not know where the file belongs. Review-Files means we know where it belongs and someone needs to review the work.
 - Create only the subfolders needed for the assignment. Do not generate an entire empty hierarchy or create new Shared Drives, top-level categories, or knowledge keys.
+
+## Production Files And Records
+
+- Production files (video, graphics, and the audio made for them) go in the owner's Assignments folder in Z1VC-Video-Creation-Files or Z1GC-Graphic-Creation-Files in the Z-Operations shared drive. Follow the tree Z1VC-<Category>-Video-Creation > <Owner folder> > <Owner>-Assignments > <assignment folder>. When an owner folder has no Assignments child, use the owner's shared-assets folder for reusable assets.
+- Production records, meaning instructions, prompts and video or graphic instructions, go in that assignment's `Assignment-Records/` folder. They stay with the production files.
+- Business records stay with the venture, client or business function. That includes consent, licence and financial originals. Reference them by link or shortcut from the production or voice package; do not copy them.
+- Assignment management stays in Asana. Do not create a Drive copy of task tracking.
+- Audio made for a video stays in that video's assignment. Reusable character voices go in the owner's shared-assets folder in Z1VC, for example `Z1VC-Core-Ventures-Video-Creation/ZCLV-LightningIM/ZCLV-Shared-Assets`. Standalone audio is filed by business purpose with that work. Do not create a new top-level creation area for audio.
+- Existing documents are referenced through links or shortcuts, not copied.
 
 ## Name Before Creating
 
@@ -111,4 +124,3 @@ Use "project" only for an actual Asana project. Use venture, client, prospect, w
 - Resolve every checker failure before acceptance. Exit 1 means detected defects; exit 2 means invalid/incomplete input. The checker covers all active checksum groups and all paths, not just examples named in an assignment. Native document content, shortcut targets, classification, access, retained originals and findability still require independent review; a passing metadata report alone is not completion.
 - For every organization batch, also run [the completion gate](scripts/check_completion.py): `python3 scripts/check_completion.py PRIVATE-COMPLETION-MANIFEST.json`. Start from [the manifest example](assets/completion-manifest.example.json), replacing every example value. Supply complete before/after inventories, verified ancestry names/IDs from the Shared Drive through every parent to the approved root, actual saved-plan and first-write receipt timestamps, and one evidence row per original file. The gate calculates the full root path itself and checks every retained original, every file's inspection coverage and active home. Use `binary` for matching hashes/sizes, `decoded_pixels` only with an actual pixel-equality proof, or `native_content` with actual content and original-retention evidence. A missing pre-write plan is a failed check: never backdate it. A repair may resolve file defects but cannot turn that historical omission into an independent success.
 - Review the gate's evidence paths against actual successful tool results. Do not fill evidence rows with assumed pairings, intentions, failed previews, or after-the-fact claims. Samples do not establish complete original retention. Report the gate's exact full root path, maximum path length, counts and unresolved failures; do not declare completion while either gate fails. The gate checks coverage and metadata, not the truth of an agent's statements or semantic classification.
-
