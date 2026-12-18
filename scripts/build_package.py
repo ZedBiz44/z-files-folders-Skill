@@ -9,7 +9,8 @@ if resources != ['assets', 'scripts', 'agents']:
 destination = root / 'dist' / 'z-files-folders'
 expected = {'SKILL.md', 'agents/openai.yaml', 'assets/batch-log.csv', 'assets/completion-manifest.example.json',
             'assets/prewrite-plan.example.json',
-            'scripts/check_inventory.py', 'scripts/check_completion.py'}
+            'scripts/check_inventory.py', 'scripts/check_completion.py', 'scripts/storage_policy.py',
+            'scripts/check_cross_duplicates.py', 'scripts/build_batch_log.py'}
 if destination.exists():
     actual = {p.relative_to(destination).as_posix() for p in destination.rglob('*') if p.is_file()}
     if actual - expected:
