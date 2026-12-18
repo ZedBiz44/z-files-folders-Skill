@@ -78,9 +78,11 @@ def check_file_plan(plan, before, root_names=None, drive_roots=None):
             issues.append({'type': 'missing_root_ancestry_for_path_check', 'id': sid})
             continue
         label = re.match(r'^([A-Za-z][A-Za-z0-9_-]*):', planned)
-        if label and label.group(1) not in drive_roots:
-            issues.append({'type': 'unresolved_drive_label', 'id': sid, 'detail': label.group(1)})
-            continue
+        if label:
+            real = drive_roots.get(label.group(1)) if isinstance(drive_roots, dict) else None
+            if not (isinstance(real, str) and real.strip()):
+                issues.append({'type': 'unresolved_drive_label', 'id': sid, 'detail': label.group(1)})
+                continue
         name = _basename(planned)
         if _is_junk(name):
             issues.append({'type': 'junk_in_plan', 'id': sid, 'detail': name})
@@ -156,8 +158,6 @@ def check_completion(data):
                        'unexpected': sorted(set(evidence) - set(source_files))})
     removal_issues, approved = approved_removals(data, originals)
     issues.extend(removal_issues)
-    approved_folder_paths = [_text(originals[fid].get('path')).replace('\\', '/').rstrip('/') for fid in approved
-                             if originals[fid]['mimeType'] == FOLDER]
     groups = data.get('groups', {})
     plan = data.get('plan', {})
     plan_rows = {r.get('source_id'): r for r in plan.get('file_plan', [])}
@@ -175,8 +175,6 @@ def check_completion(data):
         if current is None:
             if fid in approved:
                 continue
-            if source['mimeType'] == FOLDER and any(_text(source.get('path')).replace('\\', '/').startswith(p + '/') for p in approved_folder_paths):
-                continue  # subfolders go with an approved folder; files never do
             issues.append({'type': 'missing_original', 'id': fid})
             continue
         if fid in approved:

@@ -117,6 +117,8 @@ class PlanPathAndCleanupTests(unittest.TestCase):
         d = manifest(); row = d['plan']['file_plan'][0]
         row['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 150 + '.png'
         self.assertEqual(self.plan_issues(d), ['unresolved_drive_label'])
+        d['plan']['drive_roots'] = {'Z1GC': ''}
+        self.assertEqual(self.plan_issues(d), ['unresolved_drive_label'])
         d['plan']['drive_roots'] = {'Z1GC': 'Z1GC-Graphic-Creation-Files-Long-Name'}
         self.assertEqual(self.plan_issues(d), [])
         d['plan']['file_plan'][0]['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 260 + '.png'
@@ -241,6 +243,8 @@ class RegressionTests(unittest.TestCase):
         d['approved_removals'] = [{'id': 'folder', 'path': 'Empty', 'reason': 'empty folder', 'approval': 'Jack approved 2026-12-17'}]
         self.assertIn('invalid_approved_removal', [x['type'] for x in check_completion(d)['issues']])
         d['approved_removals'][0]['empty_evidence'] = 'fresh listing on 2026-12-17 showed no children'
+        self.assertIn('missing_original', [x['type'] for x in check_completion(d)['issues']])
+        d['approved_removals'].append({'id': 'sub', 'path': 'Empty/Sub', 'reason': 'empty folder inside approved folder', 'approval': 'Jack approved 2026-12-17'})
         self.assertTrue(check_completion(d)['passed'])
 
     def test_approved_folder_still_present_is_flagged(self):

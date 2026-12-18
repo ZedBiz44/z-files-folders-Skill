@@ -22,7 +22,7 @@ def windows_path(relative_path, root_names=None, root_path=None, drive_roots=Non
     path = (relative_path or '').replace('\\', '/').lstrip('/')
     match = re.match(r'^([A-Za-z][A-Za-z0-9_-]*):(.*)$', path)
     if match:
-        name = (drive_roots or {}).get(match.group(1), match.group(1))
+        name = (drive_roots or {}).get(match.group(1)) or match.group(1)
         rest = match.group(2).lstrip('/')
         return WINDOWS_BASE + name + '\\' + rest.replace('/', '\\')
     if root_names is None:

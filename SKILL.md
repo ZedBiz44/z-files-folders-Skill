@@ -61,7 +61,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 
 - List each candidate with ID, path, reason and how it can be recovered.
 - Ask Jack before trashing anything. Only the items on that list are approved. Nothing else leaves the drive.
-- Trash only. Never permanently delete.
+- Trash only. Never permanently delete. Drive Trash keeps an item for 30 days, then deletes it for good. Say this when you ask for approval, so nobody thinks recovery lasts forever.
 - Verify every remaining file against the approved list, then re-run the checks. Record each approved removal in the manifest's `approved_removals` with the reason and approval reference. A missing original that is not on that list fails the gate.
 - Report what was trashed and what is left.
 
