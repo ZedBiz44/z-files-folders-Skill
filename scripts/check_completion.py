@@ -4,13 +4,11 @@ from datetime import datetime
 import json
 import re
 from pathlib import Path
-from check_inventory import check
+from check_inventory import FOLDER, check, windows_path
 
-FOLDER = 'application/vnd.google-apps.folder'
 JUNK_NAMES = {'thumbs.db', 'desktop.ini', '.ds_store', 'ehthumbs.db', '.thumbs'}
 PATH_NORMAL = 230
 PATH_ABSOLUTE = 250
-WINDOWS_BASE = 'I:\\Shared drives\\'
 
 
 def inspection_unavailable(row):
@@ -34,23 +32,6 @@ def _is_junk(name):
     return low in JUNK_NAMES or low.startswith('~$') or low.endswith('.tmp')
 
 
-def windows_path(planned, root_names, drive_roots=None):
-    """Complete equivalent Windows path for a plan row. Root names come from root_ancestry.
-
-    A row may name another drive as a label, for example 'Z1GC:Owner/Assignments/x.png'.
-    Map the label to the real folder name in plan['drive_roots'], or the label is used as is.
-    """
-    path = _text(planned).replace('\\', '/').lstrip('/')
-    match = re.match(r'^([A-Za-z][A-Za-z0-9_-]*):(.*)$', path)
-    if match:
-        name = (drive_roots or {}).get(match.group(1), match.group(1))
-        rest = match.group(2).lstrip('/')
-        return WINDOWS_BASE + name + '\\' + rest.replace('/', '\\')
-    names = '\\'.join(root_names or [])
-    tail = path.replace('/', '\\')
-    return WINDOWS_BASE + ('\\' + names if names else '') + ('\\' + tail if tail else '')
-
-
 def _group_fields(groups, group_id, member):
     """Return (method, evidence) from a group record, or None when the group is invalid."""
     group = groups.get(group_id) if isinstance(groups, dict) else None
@@ -69,6 +50,8 @@ def check_file_plan(plan, before, root_names=None, drive_roots=None):
         issues.append({'type': 'prewrite_file_coverage', 'missing': sorted(originals - set(ids))})
     if root_names is None:
         root_names = [x.get('name', '') for x in before.get('root_ancestry', [])]
+    if not root_names:
+        root_names = [x.get('name', '') for x in plan.get('root_ancestry', [])]
     drive_roots = drive_roots or plan.get('drive_roots', {})
     groups = plan.get('groups', {})
     required = ['planned_path', 'purpose', 'classification_reason']
@@ -91,13 +74,16 @@ def check_file_plan(plan, before, root_names=None, drive_roots=None):
             continue
         if row.get('cleanup_candidate') is True:
             continue  # cleanup candidates are trashed after approval, never moved or created
+        if not root_names and not re.match(r'^[A-Za-z][A-Za-z0-9_-]*:', planned):
+            issues.append({'type': 'missing_root_ancestry_for_path_check', 'id': sid})
+            continue
         name = _basename(planned)
         if _is_junk(name):
             issues.append({'type': 'junk_in_plan', 'id': sid, 'detail': name})
             continue
         if ('.' not in name or name.endswith('.')) and not _text(row.get('extension_exception')).strip():
             issues.append({'type': 'missing_extension', 'id': sid, 'detail': name})
-        length = len(windows_path(planned, root_names, drive_roots))
+        length = len(windows_path(planned, root_names=root_names, drive_roots=drive_roots))
         if length > PATH_ABSOLUTE:
             issues.append({'type': 'planned_path_over_absolute_max', 'id': sid, 'length': length})
         elif length > PATH_NORMAL:
@@ -115,11 +101,27 @@ def approved_removals(data, originals):
             issues.append({'type': 'invalid_approved_removal', 'id': fid or None,
                            'detail': 'id, reason and approval are required'})
             continue
-        if fid not in originals or originals[fid]['mimeType'] == FOLDER:
+        if fid not in originals:
             issues.append({'type': 'invalid_approved_removal', 'id': fid, 'detail': 'not a file in the before inventory'})
             continue
+        original = originals[fid]
+        if original['mimeType'] == FOLDER:
+            folder = _text(original.get('path')).replace('\\', '/').rstrip('/')
+            children = [x for k, x in originals.items() if k != fid and _text(x.get('path')).replace('\\', '/').startswith(folder + '/')]
+            if children and not _text(entry.get('empty_evidence')).strip():
+                issues.append({'type': 'invalid_approved_removal', 'id': fid,
+                               'detail': 'folder had children in the before inventory; supply empty_evidence from a fresh check'})
+                continue
         approved[fid] = entry
     return issues, approved
+
+
+def _norm_path(path):
+    path = _text(path).strip().replace('\\', '/')
+    match = re.match(r'^[A-Za-z][A-Za-z0-9_-]*:(.*)$', path)
+    if match:
+        path = match.group(1)
+    return '/'.join(p for p in path.split('/') if p not in ('', '.')).casefold()
 
 
 def check_completion(data):
@@ -150,8 +152,11 @@ def check_completion(data):
                        'unexpected': sorted(set(evidence) - set(source_files))})
     removal_issues, approved = approved_removals(data, originals)
     issues.extend(removal_issues)
+    approved_folder_paths = [_text(originals[fid].get('path')).replace('\\', '/').rstrip('/') for fid in approved
+                             if originals[fid]['mimeType'] == FOLDER]
     groups = data.get('groups', {})
     plan = data.get('plan', {})
+    plan_rows = {r.get('source_id'): r for r in plan.get('file_plan', [])}
     issues.extend(check_file_plan(plan, before, root_names))
     try:
         planned = datetime.fromisoformat(plan['recorded_at'].replace('Z', '+00:00'))
@@ -166,6 +171,8 @@ def check_completion(data):
         if current is None:
             if fid in approved:
                 continue
+            if any(_text(source.get('path')).replace('\\', '/').startswith(p + '/') for p in approved_folder_paths):
+                continue  # removed with an approved folder that was trashed
             issues.append({'type': 'missing_original', 'id': fid})
             continue
         if fid in approved:
@@ -202,6 +209,10 @@ def check_completion(data):
         active = final.get(row.get('active_id'), {})
         if active.get('active') is not True or active.get('mimeType') == FOLDER:
             issues.append({'type': 'missing_active_home', 'id': fid})
+        planned_path = _norm_path(plan_rows.get(fid, {}).get('planned_path'))
+        if planned_path and planned_path != _norm_path(active.get('path')):
+            issues.append({'type': 'destination_mismatch', 'id': fid, 'planned': planned_path,
+                           'actual': _norm_path(active.get('path'))})
         match_method = row.get('match_method')
         if match_method == 'binary':
             if native or source.get('md5Checksum') != active.get('md5Checksum') or str(source.get('size')) != str(active.get('size')):
@@ -247,7 +258,8 @@ def main():
             stamp = datetime.fromisoformat(plan['recorded_at'].replace('Z', '+00:00'))
             if stamp.tzinfo is None:
                 raise ValueError('Plan timestamp must include timezone')
-            issues = check_file_plan(data['plan'], data['before'])
+            root_names = [x.get('name', '') for x in data.get('root_ancestry', [])]
+            issues = check_file_plan(data['plan'], data['before'], root_names)
             result = {'passed': not issues, 'issues': issues, 'scope': 'Saved per-file plan coverage, paths, extensions and junk; actual inspection still requires review'}
         else:
             result = check_completion(data)

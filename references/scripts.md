@@ -6,7 +6,7 @@ All scripts are read-only on Drive, dependency-free Python 3 and live in `script
 
 `python3 scripts/check_inventory.py INVENTORY.json --root-path FULL/DRIVE/APPROVED-ROOT --max-path 230`
 
-Input: `{"complete": true, "items": [...]}`. Each item needs unique `id`, `path` relative to the approved root, `mimeType`, boolean `active`, and `md5Checksum` for active binary files. Add `dependency` (`{"reason": "...", "for_id": "..."}`) to any retained copy of an original. A group needs one original without a dependency and every copy pointing at it. Fetch with pagination and `supportsAllDrives`. Exit 1 means defects, exit 2 means invalid input.
+Input: `{"complete": true, "items": [...]}`. Each item needs unique `id`, `path` relative to the approved root, `mimeType`, boolean `active`, and `md5Checksum` for active binary files. Add `dependency` (`{"reason": "...", "for_id": "..."}`) to any retained copy of an original. A group needs one original without a dependency and every copy pointing at it. Path length is the complete equivalent Windows path: `I:\Shared drives\` plus the root path plus the item path. Fetch with pagination and `supportsAllDrives`. Exit 1 means defects, exit 2 means invalid input.
 
 ## check_cross_duplicates.py
 
@@ -30,12 +30,12 @@ Manifest fields:
 - `before`: complete original inventory. `after`: complete fresh inventory.
 - `plan`: `recorded_at` (with time zone), `first_write_at`, `evidence_path` (saved plan JSON with one row per original file). Never backdate. Optional `drive_roots` maps a row's drive label to the real folder name, for example `{"Z1GC": "Z1GC-Graphic-Creation-Files"}`.
 - `file_evidence`: one row per original file with `source_id`, `inspected`, `inspection_source_id` (reuse only for identical bytes), `inspection_method` and `inspection_evidence` (real tool results, not checksums, metadata or a sibling), `purpose`, `planned_path`, `classification_reason`, `active_id`, `match_method` (`binary`, `decoded_pixels` or `native_content`), `match_evidence`, and `original_content_evidence` for native Google files.
-- `approved_removals` (optional): only for items on a cleanup list Jack approved. Each entry needs `id`, `reason` and `approval` (the reference to the approval). A missing original that is not on this list fails the gate. An entry that is still present also fails until the cleanup is done. The gate cannot tell trash from permanent delete, so the reviewer checks that.
+- `approved_removals` (optional): only for items on a cleanup list Jack approved. Each entry needs `id`, `reason` and `approval` (the reference to the approval). Empty folders are allowed too. A folder that had children in the before inventory also needs `empty_evidence` from a fresh check showing it is empty. Items removed inside an approved folder are covered by it. A missing original that is not on this list fails the gate. An entry that is still present also fails until the cleanup is done. The reviewer confirms every removal went to the Drive trash. The gate cannot tell trash from permanent delete, so the reviewer checks that.
 
 Plan-only checks:
 - Coverage: one row per original file.
 - Inspection: a real inspection method and evidence for every row.
-- Planned path: the complete Windows path (base `I:\Shared drives\` plus `root_ancestry` names plus the row path). Over 230 characters fails as too long; over 250 fails as over the absolute max. A row with a drive label such as `Z1GC:...` uses `drive_roots` for the real name.
+- Planned path: the complete Windows path (base `I:\Shared drives\` plus `root_ancestry` names from the manifest plus the row path). A plan with no `root_ancestry` fails closed. The completion gate also compares each active file's real path with the saved plan and fails on a mismatch. Over 230 characters fails as too long; over 250 fails as over the absolute max. A row with a drive label such as `Z1GC:...` uses `drive_roots` for the real name.
 - Missing extension: fails unless the row has `extension_exception` with the verified type.
 - Junk names (Thumbs.db, desktop.ini, ~$ files, .tmp): fail unless the row is a `cleanup_candidate: true`. Cleanup candidates are trashed after approval, never moved or created.
 

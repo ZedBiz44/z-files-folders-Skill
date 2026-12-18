@@ -5,6 +5,31 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+FOLDER = 'application/vnd.google-apps.folder'
+WINDOWS_BASE = 'I:\\Shared drives\\'
+
+
+def windows_path(relative_path, root_names=None, root_path=None, drive_roots=None):
+    """One Windows path calculation for every check.
+
+    Give root_names (names from the drive down to the approved root) or a root_path
+    string such as 'Z-Ventures/ZVIM-Info-Marketing/ZVIM-Bizness-Bits'. The result is the
+    complete equivalent Windows path, for example
+    'I:\\Shared drives\\Z-Ventures\\ZVIM-Info-Marketing\\ZVIM-Bizness-Bits\\file.png'.
+    A plan row may start with another drive label such as 'Z1GC:Owner/...'. Map the label
+    to the real folder name with drive_roots, or the label is used as is.
+    """
+    path = (relative_path or '').replace('\\', '/').lstrip('/')
+    match = re.match(r'^([A-Za-z][A-Za-z0-9_-]*):(.*)$', path)
+    if match:
+        name = (drive_roots or {}).get(match.group(1), match.group(1))
+        rest = match.group(2).lstrip('/')
+        return WINDOWS_BASE + name + '\\' + rest.replace('/', '\\')
+    if root_names is None:
+        root_names = [x for x in (root_path or '').replace('\\', '/').split('/') if x]
+    parts = ['\\'.join(x for x in root_names if x), path.replace('/', '\\')]
+    return WINDOWS_BASE + '\\'.join(p for p in parts if p)
+
 
 def documented_dependency_group(group):
     """One original per checksum group. Every extra identical active file must point
@@ -57,11 +82,11 @@ def check(data, root_path, max_path=250):
         if path in paths:
             issues.append({'type': 'duplicate_path', 'id': fid, 'path': path})
         paths.add(path)
-        length = len(root_path.rstrip('/\\') + '/' + path)
+        length = len(windows_path(path, root_path=root_path))
         longest = max(longest, length)
         if length > max_path:
             issues.append({'type': 'path_too_long', 'id': fid, 'path': path, 'length': length})
-        if not item['active'] or mime == 'application/vnd.google-apps.folder':
+        if not item['active'] or mime == FOLDER:
             continue
         active_files += 1
         md5 = item.get('md5Checksum')

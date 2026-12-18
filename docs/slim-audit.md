@@ -12,7 +12,7 @@ Draft for review. Nothing installed. Branch `slim-draft`.
 - SKILL.md: 9,977 characters, 117 lines (about 69 percent smaller than 31,794).
 - references/examples.md: 4,458 characters (three teaching cases).
 - references/scripts.md: 5,080 characters (commands, input formats, manifest fields).
-- Scripts: Step B changes in check_completion.py and build_batch_log.py, covered by 59 tests.
+- Scripts: Step B changes in check_completion.py, check_inventory.py and build_batch_log.py, covered by 67 tests.
 
 ## What moved or went
 
@@ -48,3 +48,10 @@ Plan before write, originals preserved, planned path length (230, max 250), cros
 - Approved cleanup list in the completion gate.
 - Empty folder report in the batch log.
 - No new scripts. The cross-drive permission probe stays a manual check.
+
+## Second correction pass (Cody's review of e75208d)
+
+- One Windows path calculation in check_inventory.windows_path. Plan mode reads root_ancestry from the manifest, so a 248-character planned path fails and a 241-character actual path is measured as 241.
+- The completion gate compares each active file's real path with the saved plan and fails on a destination mismatch.
+- Approved empty folder removals are accepted. A folder that had children in the before inventory also needs empty_evidence from a fresh check. Items inside an approved folder are covered by it.
+- Regression tests: full path in plan mode and the CLI, Windows length in the inventory check, destination mismatch, approved folder removal, folder with children, folder still present.

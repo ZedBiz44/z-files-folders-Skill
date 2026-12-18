@@ -53,7 +53,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Junk that already exists (Thumbs.db, desktop.ini, broken or empty files) goes on the cleanup list for approval. Junk you generate (renders, contact sheets, test crops, voice tests) is excluded from the move and stays in the workspace. Never move junk into a home.
 - Save the plan: one row per original with purpose, planned path, reason, inspection method and evidence. For a group inspected together, keep one group record with its members and point the rows at it. Mark cleanup candidates with `cleanup_candidate: true`. Run the plan-only gate before the first write. It checks coverage, full Windows path length, missing extensions and junk.
 - Execute in small steps and re-read the result.
-- Verify with a fresh inventory, the completion gate and the cross-duplicate check. Look for bypassed folders, inverted hierarchy, duplicate purposes, long paths, missing extensions and empty scaffolding.
+- Verify with a fresh inventory, the completion gate and the cross-duplicate check. The gate confirms each file sits at the planned path and name. Look for bypassed folders, inverted hierarchy, duplicate purposes, long paths, missing extensions and empty scaffolding.
 - Old material: archive only what has a reason to stay (newsletters, old branding, historical records). An identical copy is not history. Report redundant copies and empty folders for cleanup instead of deleting them.
 - Do not call a collection organized while moves or approved cleanup are still outstanding. Report with one label: Complete, Organized with cleanup pending, Needs decision, or Failed check.
 
