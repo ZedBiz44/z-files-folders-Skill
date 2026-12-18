@@ -70,8 +70,8 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 | Item | Home |
 |---|---|
 | Stock images, photos, reference images (existing owner library) | Owner Graphic-Source-Files |
-| Material created for a graphic assignment | Z1GC Graphic-Creation-Files, owner Assignments folder |
-| Material created for a video assignment | Z1VC Video-Creation-Files, owner Assignments folder |
+| Material created for a graphic assignment | Z1GC Graphic-Creation-Files, owner folder ending in -Graphics, assignment folder |
+| Material created for a video assignment | Z1VC Video-Creation-Files, owner folder ending in -Video, assignment folder |
 | Independently reusable asset | Appropriate shared library, with shortcuts from the assignments that use it |
 | Raw sources, original footage | Owner Source-Files |
 | Editable design files | Working-Files |
@@ -95,6 +95,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Folder: key, short owner or topic name, descriptor. Example: `Z1ZC-Example-Client-SM-Graphics`. Capitalize, single dashes.
 - File: lowercase except brand names, owner or topic first, dashes only. Example: `example-client-safety-tips-smg-01.png`. Keep the extension. Restore a missing extension only when the type is verified. Never change an extension as a format change.
 - Rename only when it improves usefulness. Preserve meaningful names, stock IDs and reference numbers. Avoid arbitrary numbers when a description exists. Match the names of editable and finished pairs. Measure the complete Windows path first.
+- Production owner folder: inside Z1GC the specific owner folder ends in -Graphics (for example `ZCRT-Paradise-Fishing-Graphics`). Inside Z1VC it ends in -Video (for example `ZCRT-Paradise-Fishing-Video`). The main business folder keeps its name (`ZCRT-Paradise-Fishing`). Parent grouping folders and assignment names stay unchanged.
 - Use a two-digit sequence for a set. Use draft, review or final only when useful.
 
 ## Scripts

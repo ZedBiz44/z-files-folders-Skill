@@ -12,7 +12,7 @@ Draft for review. Nothing installed. Branch `slim-draft`.
 - SKILL.md: 9,977 characters, 117 lines (about 69 percent smaller than 31,794).
 - references/examples.md: 4,458 characters (three teaching cases).
 - references/scripts.md: 5,080 characters (commands, input formats, manifest fields).
-- Scripts: Step B changes in check_completion.py, check_inventory.py and build_batch_log.py, covered by 67 tests.
+- Scripts: Step B changes in check_completion.py, check_inventory.py and build_batch_log.py, covered by 68 tests.
 
 ## What moved or went
 
@@ -55,3 +55,10 @@ Plan before write, originals preserved, planned path length (230, max 250), cros
 - The completion gate compares each active file's real path with the saved plan and fails on a destination mismatch.
 - Approved empty folder removals are accepted. A folder that had children in the before inventory also needs empty_evidence from a fresh check. Items inside an approved folder are covered by it.
 - Regression tests: full path in plan mode and the CLI, Windows length in the inventory check, destination mismatch, approved folder removal, folder with children, folder still present.
+
+## Third correction pass (Cody's review of d4f6977)
+
+- Production folder naming: Z1GC owner folder ends in -Graphics, Z1VC owner folder ends in -Video, main business folder unchanged. Parent grouping folders and assignment names stay unchanged.
+- An approved folder no longer covers files inside it. Every original file needs its own approval entry. Only subfolders go with an approved folder.
+- A drive label with no drive_roots entry fails as unresolved_drive_label.
+- Bizness-Bits cleanup proposal rebuilt with judgment: keep the organized non-archive copy, descriptive names before generic ones, keep HTML-referenced images. 91 trash candidates, all archived copies. 3 all-archive groups go to Needs decision. 22 empty folders.

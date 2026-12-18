@@ -77,6 +77,10 @@ def check_file_plan(plan, before, root_names=None, drive_roots=None):
         if not root_names and not re.match(r'^[A-Za-z][A-Za-z0-9_-]*:', planned):
             issues.append({'type': 'missing_root_ancestry_for_path_check', 'id': sid})
             continue
+        label = re.match(r'^([A-Za-z][A-Za-z0-9_-]*):', planned)
+        if label and label.group(1) not in drive_roots:
+            issues.append({'type': 'unresolved_drive_label', 'id': sid, 'detail': label.group(1)})
+            continue
         name = _basename(planned)
         if _is_junk(name):
             issues.append({'type': 'junk_in_plan', 'id': sid, 'detail': name})
@@ -171,8 +175,8 @@ def check_completion(data):
         if current is None:
             if fid in approved:
                 continue
-            if any(_text(source.get('path')).replace('\\', '/').startswith(p + '/') for p in approved_folder_paths):
-                continue  # removed with an approved folder that was trashed
+            if source['mimeType'] == FOLDER and any(_text(source.get('path')).replace('\\', '/').startswith(p + '/') for p in approved_folder_paths):
+                continue  # subfolders go with an approved folder; files never do
             issues.append({'type': 'missing_original', 'id': fid})
             continue
         if fid in approved:

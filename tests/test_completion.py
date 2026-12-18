@@ -115,10 +115,12 @@ class PlanPathAndCleanupTests(unittest.TestCase):
 
     def test_drive_label_uses_real_folder_name(self):
         d = manifest(); row = d['plan']['file_plan'][0]
-        row['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 170 + '.png'
-        self.assertEqual(self.plan_issues(d), [])
+        row['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 150 + '.png'
+        self.assertEqual(self.plan_issues(d), ['unresolved_drive_label'])
         d['plan']['drive_roots'] = {'Z1GC': 'Z1GC-Graphic-Creation-Files-Long-Name'}
-        self.assertIn('planned_path_too_long', self.plan_issues(d))
+        self.assertEqual(self.plan_issues(d), [])
+        d['plan']['file_plan'][0]['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 260 + '.png'
+        self.assertIn('planned_path_over_absolute_max', self.plan_issues(d))
 
     def test_missing_extension_and_junk(self):
         d = manifest(); row = d['plan']['file_plan'][0]
@@ -247,3 +249,17 @@ class RegressionTests(unittest.TestCase):
         d['after']['items'].append({'id': 'folder', 'mimeType': 'application/vnd.google-apps.folder', 'path': 'Empty', 'active': False})
         d['approved_removals'] = [{'id': 'folder', 'path': 'Empty', 'reason': 'empty folder', 'approval': 'Jack approved 2026-12-17'}]
         self.assertIn('approved_removal_still_present', [x['type'] for x in check_completion(d)['issues']])
+
+
+    def test_approved_folder_does_not_cover_its_child_files(self):
+        folder = {'id': 'folder', 'mimeType': 'application/vnd.google-apps.folder', 'path': 'Empty'}
+        child = {'id': 'kid', 'mimeType': 'image/png', 'md5Checksum': 'b' * 32, 'size': '9', 'path': 'Empty/file.png'}
+        d = manifest(); d['before']['items'] += [folder, child]
+        d['plan']['file_plan'].append({'source_id': 'kid', 'planned_path': 'Empty/file.png', 'purpose': 'old copy', 'classification_reason': 'duplicate', 'inspection_method': 'image viewer', 'inspection_evidence': 'private/kid.json'})
+        d['file_evidence'].append({'source_id': 'kid', 'inspected': True, 'inspection_method': 'image viewer', 'inspection_evidence': 'private/kid.json',
+                                   'purpose': 'old copy', 'planned_path': 'Empty/file.png', 'classification_reason': 'duplicate', 'active_id': 'kid', 'match_method': 'binary', 'match_evidence': 'private/hash.json'})
+        d['approved_removals'] = [{'id': 'folder', 'path': 'Empty', 'reason': 'empty folder', 'approval': 'Jack approved 2026-12-17', 'empty_evidence': 'fresh listing showed no children'}]
+        result = check_completion(d)
+        self.assertIn('kid', [x.get('id') for x in result['issues'] if x['type'] == 'missing_original'])
+        d['approved_removals'].append({'id': 'kid', 'path': 'Empty/file.png', 'reason': 'identical duplicate, trash', 'approval': 'Jack approved 2026-12-17'})
+        self.assertTrue(check_completion(d)['passed'], check_completion(d)['issues'])
