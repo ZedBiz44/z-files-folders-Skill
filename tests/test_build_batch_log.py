@@ -55,3 +55,17 @@ class BatchLogTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EmptyFolderTests(unittest.TestCase):
+    def test_empty_folders_are_reported_not_removed(self):
+        folder = {'id': 'f', 'path': '', 'mimeType': 'application/vnd.google-apps.folder'}
+        after = dict(AFTER)
+        after['items'] = AFTER['items'] + [dict(folder, id='f1', path='Review-Files'), dict(folder, id='f2', path='Empty'), dict(folder, id='f3', path='Working-Files')]
+        rows, report, manifest = module.build(PLAN, after, BEFORE)
+        self.assertEqual(report['empty_folders'], ['Empty'])
+        with tempfile.TemporaryDirectory() as tmp:
+            module.write(rows, report, manifest, Path(tmp))
+            text = (Path(tmp) / 'report.md').read_text()
+        self.assertIn('Empty folders to report for cleanup', text)
+        self.assertIn('- Empty', text)
