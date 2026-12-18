@@ -28,10 +28,18 @@ Use the plan-only mode before any write, and the full mode after the work. Start
 Manifest fields:
 - `root_ancestry`: verified Shared Drive and parent names and IDs down to the approved root.
 - `before`: complete original inventory. `after`: complete fresh inventory.
-- `plan`: `recorded_at` (with time zone), `first_write_at`, `evidence_path` (saved plan JSON with one row per original file). Never backdate.
+- `plan`: `recorded_at` (with time zone), `first_write_at`, `evidence_path` (saved plan JSON with one row per original file). Never backdate. Optional `drive_roots` maps a row's drive label to the real folder name, for example `{"Z1GC": "Z1GC-Graphic-Creation-Files"}`.
 - `file_evidence`: one row per original file with `source_id`, `inspected`, `inspection_source_id` (reuse only for identical bytes), `inspection_method` and `inspection_evidence` (real tool results, not checksums, metadata or a sibling), `purpose`, `planned_path`, `classification_reason`, `active_id`, `match_method` (`binary`, `decoded_pixels` or `native_content`), `match_evidence`, and `original_content_evidence` for native Google files.
+- `approved_removals` (optional): only for items on a cleanup list Jack approved. Each entry needs `id`, `reason` and `approval` (the reference to the approval). A missing original that is not on this list fails the gate. An entry that is still present also fails until the cleanup is done. The gate cannot tell trash from permanent delete, so the reviewer checks that.
 
-For files inspected as a group, write the group result in each row with the member list and the same evidence. Inspect the exceptions one by one. A failed viewer means the file is not inspected.
+Plan-only checks:
+- Coverage: one row per original file.
+- Inspection: a real inspection method and evidence for every row.
+- Planned path: the complete Windows path (base `I:\Shared drives\` plus `root_ancestry` names plus the row path). Over 230 characters fails as too long; over 250 fails as over the absolute max. A row with a drive label such as `Z1GC:...` uses `drive_roots` for the real name.
+- Missing extension: fails unless the row has `extension_exception` with the verified type.
+- Junk names (Thumbs.db, desktop.ini, ~$ files, .tmp): fail unless the row is a `cleanup_candidate: true`. Cleanup candidates are trashed after approval, never moved or created.
+
+Group inspection: when similar files were inspected together, add `groups` to the plan: `{"quote-series": {"inspection_method": "...", "inspection_evidence": "...", "members": ["id1", "id2"]}}`. A row or evidence row with `group_id` takes its method and evidence from the group. The member list must include the file's ID. Inspect the exceptions one by one. A failed viewer means the file is not inspected.
 
 The gate checks coverage and metadata. It does not prove that a claim is true or that the classification is good.
 
@@ -39,8 +47,8 @@ The gate checks coverage and metadata. It does not prove that a claim is true or
 
 `python3 scripts/build_batch_log.py --plan PLAN.json --after AFTER.json --before BEFORE.json [--other OTHER.json] --out DIR [--owner NAME] [--ancestry ANCESTRY.json] [--first-write-at TIME]`
 
-Outputs `batch-log.csv`, `report.md` and `completion-manifest.draft.json`. Review the errors, outstanding decisions and duplicate groups before calling the batch done.
+Outputs `batch-log.csv`, `report.md` and `completion-manifest.draft.json`. The report lists errors, outstanding decisions, duplicate groups and empty folders (reported, never removed). Review them before calling the batch done.
 
 ## Planned path length
 
-Run the length check on the planned paths before the first write: the full path from the drive name to the filename, under 230 characters, never over 250. A short basename is not a check. The inventory check measures final paths. The plan check for planned paths is a Step B script change.
+Run the plan-only gate before the first write. It measures the complete equivalent Windows path, including `I:\Shared drives\Z-Operations\...`, from the drive to the filename. A short basename is not a check. Keep planned paths under 230 characters and never over 250. The inventory check measures final paths after the work.

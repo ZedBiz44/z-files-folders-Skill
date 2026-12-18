@@ -101,3 +101,81 @@ class CompletionTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PlanPathAndCleanupTests(unittest.TestCase):
+    def plan_issues(self, d):
+        return [x['type'] for x in check_file_plan(d['plan'], d['before'])]
+
+    def test_windows_path_is_measured_with_full_base(self):
+        d = manifest(); d['plan']['file_plan'][0]['planned_path'] = 'a' * 220 + '.png'
+        self.assertIn('planned_path_too_long', self.plan_issues(d))
+        d['plan']['file_plan'][0]['planned_path'] = 'a' * 240 + '.png'
+        self.assertIn('planned_path_over_absolute_max', self.plan_issues(d))
+
+    def test_drive_label_uses_real_folder_name(self):
+        d = manifest(); row = d['plan']['file_plan'][0]
+        row['planned_path'] = 'Z1GC:Owner/Assignments/' + 'a' * 170 + '.png'
+        self.assertEqual(self.plan_issues(d), [])
+        d['plan']['drive_roots'] = {'Z1GC': 'Z1GC-Graphic-Creation-Files-Long-Name'}
+        self.assertIn('planned_path_too_long', self.plan_issues(d))
+
+    def test_missing_extension_and_junk(self):
+        d = manifest(); row = d['plan']['file_plan'][0]
+        row['planned_path'] = 'Owner/no-extension'
+        self.assertIn('missing_extension', self.plan_issues(d))
+        row['extension_exception'] = 'type verified as PNG by the viewer'
+        self.assertEqual(self.plan_issues(d), [])
+        row['planned_path'] = 'Owner/Thumbs.db'
+        self.assertIn('junk_in_plan', self.plan_issues(d))
+        row['cleanup_candidate'] = True
+        self.assertEqual(self.plan_issues(d), [])
+
+    def test_plan_group_rows_take_group_evidence(self):
+        d = manifest(); row = d['plan']['file_plan'][0]
+        row['group_id'] = 'quote-series'; row.pop('inspection_method'); row.pop('inspection_evidence')
+        self.assertIn('incomplete_prewrite_decision', self.plan_issues(d))
+        d['plan']['groups'] = {'quote-series': {'inspection_method': 'contact sheet viewer', 'inspection_evidence': 'private/sheet.json', 'members': ['source']}}
+        self.assertEqual(self.plan_issues(d), [])
+        d['plan']['groups']['quote-series']['members'] = ['other']
+        self.assertIn('invalid_inspection_group', self.plan_issues(d))
+
+    def test_evidence_group_rows_take_group_evidence(self):
+        d = manifest(); row = d['file_evidence'][0]
+        row['group_id'] = 'quote-series'; row.pop('inspection_method'); row.pop('inspection_evidence')
+        self.assertIn('incomplete_file_evidence', [x['type'] for x in check_completion(d)['issues']])
+        d['groups'] = {'quote-series': {'inspection_method': 'contact sheet viewer', 'inspection_evidence': 'private/sheet.json', 'members': ['source']}}
+        self.assertTrue(check_completion(d)['passed'])
+        d['groups']['quote-series']['members'] = ['other']
+        self.assertIn('invalid_evidence_group', [x['type'] for x in check_completion(d)['issues']])
+
+    def removed(self, approval='Jack approved 2026-12-17, Drive trash'):
+        d = manifest()
+        d['after']['items'] = [x for x in d['after']['items'] if x['id'] != 'source']
+        d['approved_removals'] = [{'id': 'source', 'path': 'source.png', 'reason': 'Thumbs.db junk', 'approval': approval}]
+        return d
+
+    def test_missing_original_still_fails_without_approval(self):
+        d = self.removed(); del d['approved_removals']
+        self.assertIn('missing_original', [x['type'] for x in check_completion(d)['issues']])
+
+    def test_approved_removal_is_allowed(self):
+        d = self.removed()
+        result = check_completion(d)
+        self.assertTrue(result['passed'], result['issues'])
+        self.assertEqual(result['approved_removals'], 1)
+
+    def test_approved_removal_needs_reason_and_approval(self):
+        for approval in ('', '   '):
+            with self.subTest(approval=approval):
+                d = self.removed(approval=approval)
+                types = [x['type'] for x in check_completion(d)['issues']]
+                self.assertIn('invalid_approved_removal', types)
+                self.assertIn('missing_original', types)
+        d = self.removed(); d['approved_removals'][0]['id'] = 'not-a-file'
+        self.assertIn('invalid_approved_removal', [x['type'] for x in check_completion(d)['issues']])
+
+    def test_approved_item_still_present_is_flagged(self):
+        d = manifest()
+        d['approved_removals'] = [{'id': 'source', 'path': 'source.png', 'reason': 'junk', 'approval': 'Jack approved 2026-12-17'}]
+        self.assertIn('approved_removal_still_present', [x['type'] for x in check_completion(d)['issues']])

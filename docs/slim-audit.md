@@ -9,17 +9,17 @@ Draft for review. Nothing installed. Branch `slim-draft`.
 
 ## Measured after
 
-- SKILL.md: 8,478 characters, 113 lines (about 73 percent smaller).
-- references/examples.md: 3,210 characters (three worked cases).
-- references/scripts.md: 3,602 characters (commands, input formats, manifest fields).
-- Scripts unchanged.
+- SKILL.md: 9,977 characters, 117 lines (about 69 percent smaller than 31,794).
+- references/examples.md: 4,458 characters (three teaching cases).
+- references/scripts.md: 5,080 characters (commands, input formats, manifest fields).
+- Scripts: Step B changes in check_completion.py and build_batch_log.py, covered by 59 tests.
 
 ## What moved or went
 
 - Inspection detail, evidence rules, retries, platform notes, owner chain, Asana/Notion/GitHub split and legacy guidance were folded into the loop, hard floors, three activities and a placement table.
 - Worked cases (Paradise Fishing, Ox Buildings, Bizness-Bits) are in references/examples.md instead of rules.
 - Script commands and manifest fields are in references/scripts.md. SKILL.md keeps one line per script.
-- Group inspection is allowed for similar files. One evidence row per original file is still required by the gate; the row may carry the group result. Group rows are a Step B script change.
+- Group inspection is allowed for similar files. One evidence row per original file is still required by the gate; a row with `group_id` takes its method and evidence from the group record.
 - Duplicate search is proportional for a routine save. Full Z1GC and Z1VC search stays for imports and migrations.
 
 ## Hard floors kept
@@ -32,9 +32,19 @@ Plan before write, originals preserved, planned path length (230, max 250), cros
 - "One evidence row per file" versus group inspection.
 - 250 characters in the old text versus the 230 working limit.
 
-## Follow-ups (Step B, not in this draft)
+## Corrections after Cody's review
 
-- Plan check for planned path length, missing extension and junk names before the first write.
-- Group evidence rows in the completion gate.
-- Permission probe helper for cross-drive moves.
+- Organizing preserves every original. Approved cleanup is a separate step and the gate accepts a missing original only from `approved_removals` with a reason and approval reference.
+- Destinations name the owner Graphic-Source-Files library, the Z1GC or Z1VC assignment, a shared library with shortcuts, and the owner of business records.
+- New folders are allowed when they serve a clear purpose and follow the established structure.
+- The path rule measures the complete equivalent Windows path including `I:\Shared drives\`.
+- The three cases are teaching scenes without historical counts or claims.
+- Plain headings: How to Work, Essential Rules, Saving Files, Organizing Existing Files, Cleanup.
+
+## Step B script changes (existing scripts only)
+
+- Plan gate: Windows path length (230, max 250, drive labels via `drive_roots`), missing extension, junk names, cleanup candidates.
+- Group evidence rows in both gates.
+- Approved cleanup list in the completion gate.
 - Empty folder report in the batch log.
+- No new scripts. The cross-drive permission probe stays a manual check.
