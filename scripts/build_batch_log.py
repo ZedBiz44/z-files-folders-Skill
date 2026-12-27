@@ -103,13 +103,26 @@ def build(plan, after, before=None, others=None, owner='', ancestry=None, first_
             duplicate_issues.append({'md5Checksum': checksum, 'size': int(size),
                                      'items': [{k: g[k] for k in ('inventory', 'id', 'path')} for g in group]})
     report = {'plan_rows': len(rows), 'verified': sum(1 for r in rows if r['verification_result'].startswith('checksum')),
-              'errors': errors, 'outstanding_decisions': decisions, 'duplicate_groups': duplicate_issues}
+              'errors': errors, 'outstanding_decisions': decisions, 'duplicate_groups': duplicate_issues,
+              'empty_folders': empty_folders(after)}
     manifest = {'root_ancestry': ancestry or [],
                 'before': before or {'complete': False, 'items': []},
                 'after': after,
                 'plan': {'recorded_at': plan.get('recorded_at', ''), 'first_write_at': first_write_at, 'evidence_path': ''},
                 'file_evidence': evidence}
     return rows, report, manifest
+
+
+def empty_folders(inventory):
+    """Folders in the after inventory with no children. Report only, never remove."""
+    folders, paths = [], []
+    for item in inventory.get('items', []):
+        path = item.get('path', '')
+        if item.get('mimeType') == 'application/vnd.google-apps.folder' and path:
+            folders.append(path)
+        if path:
+            paths.append(path)
+    return sorted(f for f in folders if not any(p.startswith(f + '/') for p in paths))
 
 
 def write(rows, report, manifest, out):
@@ -123,7 +136,8 @@ def write(rows, report, manifest, out):
              f'- Verified by checksum: {report["verified"]}',
              f'- Errors: {len(report["errors"])}',
              f'- Outstanding decisions: {len(report["outstanding_decisions"])}',
-             f'- Duplicate groups needing action: {len(report["duplicate_groups"])}', '', '## Errors']
+             f'- Duplicate groups needing action: {len(report["duplicate_groups"])}',
+             f'- Empty folders to report for cleanup: {len(report["empty_folders"])}', '', '## Errors']
     lines += [f'- {e["source_id"]}: {e["issue"]}' for e in report['errors']] or ['- None']
     lines += ['', '## Outstanding decisions']
     lines += [f'- {d["source_id"]}: {d["reason"]}' for d in report['outstanding_decisions']] or ['- None']
@@ -133,6 +147,8 @@ def write(rows, report, manifest, out):
         lines += [f'  - {row["inventory"]}: {row["path"]}' for row in group['items']]
     if not report['duplicate_groups']:
         lines.append('- None')
+    lines += ['', '## Empty folders to report for cleanup (not removed)']
+    lines += [f'- {path}' for path in report['empty_folders']] or ['- None']
     (out / 'report.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     (out / 'completion-manifest.draft.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
@@ -157,7 +173,8 @@ def main():
         rows, report, manifest = build(plan, after, before, others, args.owner, ancestry, args.first_write_at)
         write(rows, report, manifest, args.out)
         print(json.dumps({'rows': len(rows), 'errors': len(report['errors']), 'decisions': len(report['outstanding_decisions']),
-                          'duplicate_groups': len(report['duplicate_groups']), 'output': str(args.out)}))
+                          'duplicate_groups': len(report['duplicate_groups']), 'empty_folders': len(report['empty_folders']),
+                          'output': str(args.out)}))
         return 1 if report['errors'] else 0
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({'error': str(error)}))
