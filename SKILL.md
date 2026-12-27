@@ -27,7 +27,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Before any batch write, save a per-file plan and run `check_completion.py --plan-only` with exit 0. Folder names alone are not a plan.
 - Preserve every original while organizing. A move keeps the same file ID; keep it. Do not trash, delete or permanently remove a source unless it is on an approved cleanup list.
 - Approved cleanup is a separate step. Organizing never removes files. Trash only, never permanent delete. A missing original fails the completion gate unless it is on `approved_removals` with a reason and the approval reference.
-- Measure the complete equivalent Windows path, including `I:\Shared drives\...`, before you move, create or rename anything. Keep it under 230 characters. 250 is the absolute maximum. A short filename is not a check.
+- Measure the complete equivalent Windows path, including `I:\Shared drives\...`, before you move, create or rename anything. Aim for 230 characters or fewer. Shorten longer proposed paths before writing. 250 is the absolute maximum. A short filename is not a check.
 - Before a cross-drive move, measure the planned path, test one file and check `canMoveItemOutOfDrive`. If it is false, stop and report. Do not copy instead.
 - A shortcut grants no access. Resolve its target separately. Never broaden sharing to make a test pass.
 - Passing checks prove mechanics only. They do not prove good names, correct folders or a useful result. You own the quality.
@@ -49,7 +49,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Inspect content. Open every file whose purpose is unclear. Group similar files (one quote series, one stock photo set) and inspect the group, then the exceptions one by one. A filename, folder or extension is not content evidence.
 - Identify relationships, duplicates, junk and temporary material, linked or legacy files, and empty folders.
 - Classify by use, not extension or old folder name.
-- Build the structure from existing folders first. Never create a parallel structure for the same purpose. Carry the topic key or owner name through the levels and shorten deeper names when needed. Measure the full Windows path for every planned name.
+- Build the structure from existing folders first. Never create a parallel structure for the same purpose. Check the full path for each planned name.
 - Junk that already exists (Thumbs.db, desktop.ini, broken or empty files) goes on the cleanup list for approval. Junk you generate (renders, contact sheets, test crops, voice tests) is excluded from the move and stays in the workspace. Never move junk into a home.
 - Save the plan: one row per original with purpose, planned path, reason, inspection method and evidence. For a group inspected together, keep one group record with its members and point the rows at it. Mark cleanup candidates with `cleanup_candidate: true`. Run the plan-only gate before the first write. It checks coverage, full Windows path length, missing extensions and junk.
 - Execute in small steps and re-read the result.
@@ -95,6 +95,7 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Folder: key, short owner or topic name, descriptor. Example: `Z1ZC-Example-Client-SM-Graphics`. Capitalize, single dashes.
 - File: lowercase except brand names, owner or topic first, dashes only. Example: `example-client-safety-tips-smg-01.png`. Keep the extension. Restore a missing extension only when the type is verified. Never change an extension as a format change.
 - Rename only when it improves usefulness. Preserve meaningful names, stock IDs and reference numbers. Avoid arbitrary numbers when a description exists. Match the names of editable and finished pairs. Measure the complete Windows path first.
+- Keep the approved topic key and full name on the main business folder. In deeper folders across ZedBiz, use a familiar acronym or abbreviation when it saves space and the folder still makes sense on its own. Reuse the same code for the same owner. If initials could mean two things, add a distinguishing word. Record new codes in Notion and Asana. Reuse existing folders instead of creating shorter duplicates. For example, a new Paradise Fishing folder can be `PF-Characters`. Check links and scripts before renaming an existing folder.
 - Production owner folders use the same short owner code in both areas. Use `PF-Graphics` in Z1GC and `PF-Videos` in Z1VC for Paradise Fishing. Check the guide for owner codes and reuse the existing folder by parent and ID. If a code is ambiguous, resolve it before creating a folder. Keep the main business name, parent groups and assignment names unchanged.
 - Use a two-digit sequence for a set. Use draft, review or final only when useful.
 
