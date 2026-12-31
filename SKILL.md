@@ -22,6 +22,12 @@ Use for ZedBiz file placement, naming, folder creation, asset organization, migr
 - Verify: re-read the result and look at it as a stranger would.
 - Report: what was done, what remains, what needs Jack's decision.
 
+## Main folder Info Doc
+
+- When setting up or updating a main subject folder, reuse its Google Doc named `<subject>-info`. If missing, copy z-info-template from Z-Operations / Z1ST-ZedBiz-Systems-Templates / Z1ST-ZedBiz-Templates into that folder. Leave the master unchanged.
+- Include the name, a short description and stable contact details suitable for the folder audience. Remove unused fields. Keep changing details in Notion.
+- Put the Venture Dashboard first when available. Link the main record or Venture Brief, Website Brief, Assets-Record and Biz-Plan as applicable. Use exact page titles. Verify every destination and return the Doc link.
+
 ## Essential Rules
 
 - Before any batch write, save a per-file plan and run `check_completion.py --plan-only` with exit 0. Folder names alone are not a plan.
